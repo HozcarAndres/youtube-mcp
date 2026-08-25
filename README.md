@@ -11,7 +11,7 @@ MCP server wrapping the YouTube Data API v3 for AI agents. Provides 48 tools cov
 - **Dual transport**: stdio (default) and Streamable HTTP
 - **Quota-aware**: every tool description includes its API quota cost
 - **Streaming uploads**: video, caption, banner, thumbnail, and watermark uploads use streaming
-- **Retry logic**: automatic retry with exponential backoff for transient errors
+- **Retry logic**: bounded retry with jitter for safe reads; mutations are never replayed automatically
 - **Error mapping**: clear, actionable error messages for all API errors
 
 ### Local upload policy
@@ -39,6 +39,10 @@ const server = createServer(process.env.YOUTUBE_ACCESS_TOKEN!, {
 
 Keep the upload root dedicated to trusted, user-selected media. Do not set it
 to a broad directory such as a home directory or repository root.
+
+For the standalone CLI, set `YOUTUBE_UPLOAD_ROOT` or pass
+`--upload-root /absolute/path`. If neither is set, upload tools remain
+registered but fail closed before reading a local file.
 
 ## Quick Start
 

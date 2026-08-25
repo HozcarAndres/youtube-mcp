@@ -1,4 +1,5 @@
 import { z } from "zod";
+import path from "node:path";
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
 
@@ -15,6 +16,14 @@ const runtimeConfigSchema = z
     requestTimeoutMs: z.coerce.number().int().min(1_000).max(300_000),
     maxBodyBytes: z.coerce.number().int().min(1_024).max(10 * 1024 * 1024),
     maxConnections: z.coerce.number().int().min(1).max(10_000),
+    uploadRoot: z
+      .string()
+      .trim()
+      .min(1)
+      .refine((value) => path.isAbsolute(value), {
+        message: "upload root must be an absolute path",
+      })
+      .optional(),
   })
   .superRefine((config, context) => {
     if (
@@ -40,6 +49,7 @@ const FLAG_TO_FIELD = {
   "--http-request-timeout-ms": "requestTimeoutMs",
   "--http-max-body-bytes": "maxBodyBytes",
   "--http-max-connections": "maxConnections",
+  "--upload-root": "uploadRoot",
 } as const;
 
 type CliField = (typeof FLAG_TO_FIELD)[keyof typeof FLAG_TO_FIELD];
@@ -72,6 +82,7 @@ export function parseRuntimeConfig(
     maxBodyBytes: cli.maxBodyBytes ?? env.HTTP_MAX_BODY_BYTES ?? 1024 * 1024,
     maxConnections:
       cli.maxConnections ?? env.HTTP_MAX_CONNECTIONS ?? 100,
+    uploadRoot: (cli.uploadRoot ?? env.YOUTUBE_UPLOAD_ROOT) || undefined,
   });
 
   if (!result.success) {

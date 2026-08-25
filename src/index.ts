@@ -16,7 +16,9 @@ async function main() {
   }
 
   const config = parseRuntimeConfig();
-  const server = createServer(createAuthFromEnv());
+  const server = createServer(createAuthFromEnv(), {
+    uploadPolicy: config.uploadRoot ? { root: config.uploadRoot } : undefined,
+  });
 
   if (config.transport === "http") {
     const handle = await startHttpTransport(server, {

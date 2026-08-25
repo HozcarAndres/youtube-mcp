@@ -1,14 +1,28 @@
 import { parseRuntimeConfig } from "../../src/config.js";
+import path from "node:path";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 
 describe("runtime configuration", () => {
   it("defaults to stdio and loopback", () => {
-    expect(parseRuntimeConfig([], {})).toMatchObject({
+    const config = parseRuntimeConfig([], {});
+    expect(config).toMatchObject({
       transport: "stdio",
       host: "127.0.0.1",
       port: 3000,
     });
+    expect(config.uploadRoot).toBeUndefined();
+  });
+
+  it("accepts an explicit absolute upload root", () => {
+    const root = path.resolve("test-uploads");
+    expect(parseRuntimeConfig(["--upload-root", root], {}).uploadRoot).toBe(root);
+  });
+
+  it("rejects a relative upload root", () => {
+    expect(() =>
+      parseRuntimeConfig(["--upload-root", "relative/uploads"], {}),
+    ).toThrow("upload root must be an absolute path");
   });
 
   it("lets CLI values override environment values", () => {

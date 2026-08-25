@@ -343,10 +343,39 @@ GITIGNORE
             return 1
         }
     else
-        # Fallback: Download from repository
+        # Fallback: Download an immutable, checksum-pinned installer.
+        # The commit and digest must be updated together when ACP is upgraded.
+        local acp_install_commit="144892e19112410d22ea71845ffdbc257fb055b6"
+        local acp_install_sha256="7fc7a2fca9092bf21921a0a90b35b6e66d422cc4596a0405f05c4b9cf0cdebbf"
+        local acp_install_url="https://raw.githubusercontent.com/prmichaelsen/agent-context-protocol/${acp_install_commit}/agent/scripts/acp.install.sh"
+        local acp_install_tmp
+
         (
             cd "$global_dir" || exit 1
-            curl -fsSL https://raw.githubusercontent.com/prmichaelsen/agent-context-protocol/mainline/agent/scripts/acp.install.sh | bash
+            acp_install_tmp="$(mktemp "${TMPDIR:-/tmp}/acp.install.XXXXXX")" || {
+                echo "${RED}Error: Could not create a temporary ACP installer file${NC}" >&2
+                exit 1
+            }
+
+            if ! curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+                "$acp_install_url" --output "$acp_install_tmp"; then
+                rm -f "$acp_install_tmp"
+                echo "${RED}Error: Failed to download the pinned ACP installer${NC}" >&2
+                exit 1
+            fi
+
+            acp_install_actual_sha256="$(calculate_checksum "$acp_install_tmp")"
+            if [ "$acp_install_actual_sha256" = "unknown" ] ||
+                [ "$acp_install_actual_sha256" != "$acp_install_sha256" ]; then
+                rm -f "$acp_install_tmp"
+                echo "${RED}Error: ACP installer checksum verification failed${NC}" >&2
+                exit 1
+            fi
+
+            bash "$acp_install_tmp"
+            acp_install_status=$?
+            rm -f "$acp_install_tmp"
+            exit "$acp_install_status"
         ) || {
             echo "${RED}Error: Failed to initialize global ACP infrastructure${NC}" >&2
             return 1

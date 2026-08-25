@@ -3,6 +3,17 @@
   "version": "1.1.1",
   "description": "MCP server wrapping the YouTube Data API v3 for AI agents",
   "main": "dist/index.js",
+  "bin": {
+    "youtube-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md"
+  ],
   "exports": {
     ".": {
       "types": "./dist/server.d.ts",
@@ -18,9 +29,11 @@
     "build": "node esbuild.build.js",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "verify:package": "node verify-package.mjs",
+    "ci": "npm run typecheck && npm test -- --runInBand && npm run build && npm run verify:package",
+    "prepublishOnly": "npm run ci"
   },
   "keywords": [
     "mcp",
@@ -30,15 +43,18 @@
   ],
   "author": "",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
-    "googleapis": "^171.4.0",
+    "googleapis": "^176.0.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^25.4.0",
-    "esbuild": "^0.27.3",
+    "esbuild": "^0.28.2",
     "jest": "^30.2.0",
     "ts-jest": "^29.4.6",
     "tsx": "^4.21.0",

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { createReadStream } from "fs";
 import { YouTubeClient } from "../client/youtube.js";
+import { openUploadFile, type UploadPolicy } from "../security/upload-file.js";
 
 /**
  * Register Watermark MCP tools on the server.
@@ -9,6 +9,7 @@ import { YouTubeClient } from "../client/youtube.js";
 export function registerWatermarkTools(
   server: McpServer,
   client: YouTubeClient,
+  uploadPolicy?: UploadPolicy,
 ): void {
   server.tool(
     "youtube_watermarks_set",
@@ -30,7 +31,11 @@ export function registerWatermarkTools(
         .describe("Duration to show watermark in milliseconds"),
     },
     async (args) => {
-      const fileStream = createReadStream(args.filePath);
+      const fileStream = await openUploadFile(
+        args.filePath,
+        uploadPolicy,
+        "image",
+      );
 
       await client.execute((api) =>
         api.watermarks.set({
@@ -46,7 +51,7 @@ export function registerWatermarkTools(
           },
           media: {
             mimeType: "image/png",
-            body: fileStream,
+            body: fileStream.stream,
           },
         }),
       );

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { createReadStream } from "fs";
 import { YouTubeClient } from "../client/youtube.js";
+import { openUploadFile, type UploadPolicy } from "../security/upload-file.js";
 
 /**
  * Register all Caption MCP tools on the server.
@@ -9,6 +9,7 @@ import { YouTubeClient } from "../client/youtube.js";
 export function registerCaptionTools(
   server: McpServer,
   client: YouTubeClient,
+  uploadPolicy?: UploadPolicy,
 ): void {
   server.tool(
     "youtube_captions_list",
@@ -53,7 +54,11 @@ export function registerCaptionTools(
         .describe("Whether the caption track is a draft"),
     },
     async (args) => {
-      const fileStream = createReadStream(args.filePath);
+      const fileStream = await openUploadFile(
+        args.filePath,
+        uploadPolicy,
+        "caption",
+      );
 
       const result = await client.execute((api) =>
         api.captions.insert({
@@ -68,7 +73,7 @@ export function registerCaptionTools(
           },
           media: {
             mimeType: "application/octet-stream",
-            body: fileStream,
+            body: fileStream.stream,
           },
         }),
       );
@@ -99,10 +104,13 @@ export function registerCaptionTools(
         .describe("Whether the caption track is a draft"),
     },
     async (args) => {
-      const media = args.filePath
+      const fileStream = args.filePath
+        ? await openUploadFile(args.filePath, uploadPolicy, "caption")
+        : undefined;
+      const media = fileStream
         ? {
             mimeType: "application/octet-stream",
-            body: createReadStream(args.filePath),
+            body: fileStream.stream,
           }
         : undefined;
 

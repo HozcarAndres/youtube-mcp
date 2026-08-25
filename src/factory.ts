@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createServerWithToken } from "./server.js";
+import type { ServerOptions } from "./server.js";
 
 /**
  * Create an MCP server instance with a raw OAuth access token.
@@ -8,6 +9,9 @@ import { createServerWithToken } from "./server.js";
  * @param accessToken - YouTube OAuth access token for the user
  * @returns Configured McpServer instance with all YouTube tools
  */
-export function createServer(accessToken: string): McpServer {
-  return createServerWithToken(accessToken);
+export function createServer(
+  accessToken: string,
+  options: ServerOptions = {},
+): McpServer {
+  return createServerWithToken(accessToken, options);
 }

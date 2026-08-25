@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { createReadStream } from "fs";
 import { YouTubeClient } from "../client/youtube.js";
+import { openUploadFile, type UploadPolicy } from "../security/upload-file.js";
 
 /**
  * Register all Video MCP tools on the server.
@@ -9,6 +9,7 @@ import { YouTubeClient } from "../client/youtube.js";
 export function registerVideoTools(
   server: McpServer,
   client: YouTubeClient,
+  uploadPolicy?: UploadPolicy,
 ): void {
   server.tool(
     "youtube_videos_list",
@@ -91,7 +92,11 @@ export function registerVideoTools(
       filePath: z.string().describe("Absolute path to the video file"),
     },
     async (args) => {
-      const fileStream = createReadStream(args.filePath);
+      const fileStream = await openUploadFile(
+        args.filePath,
+        uploadPolicy,
+        "video",
+      );
 
       const result = await client.execute((api) =>
         api.videos.insert({
@@ -108,7 +113,7 @@ export function registerVideoTools(
             },
           },
           media: {
-            body: fileStream,
+            body: fileStream.stream,
           },
         }),
       );

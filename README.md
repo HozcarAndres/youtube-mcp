@@ -14,6 +14,32 @@ MCP server wrapping the YouTube Data API v3 for AI agents. Provides 48 tools cov
 - **Retry logic**: automatic retry with exponential backoff for transient errors
 - **Error mapping**: clear, actionable error messages for all API errors
 
+### Local upload policy
+
+The factory upload tools (`youtube_videos_insert`, caption uploads, banners,
+thumbnails, and watermarks) require an explicit local upload policy. Without
+`uploadPolicy.root`, they fail closed and do not read arbitrary host paths.
+The policy also validates canonical path containment, regular files, file
+extensions, and size limits before opening the stream.
+
+```ts
+import { createServer } from "@prmichaelsen/youtube-mcp/factory";
+
+const server = createServer(process.env.YOUTUBE_ACCESS_TOKEN!, {
+  uploadPolicy: {
+    root: "/srv/youtube-uploads",
+    maxBytesByKind: {
+      video: 256 * 1024 * 1024 * 1024,
+      caption: 10 * 1024 * 1024,
+      image: 10 * 1024 * 1024,
+    },
+  },
+});
+```
+
+Keep the upload root dedicated to trusted, user-selected media. Do not set it
+to a broad directory such as a home directory or repository root.
+
 ## Quick Start
 
 ### 1. Install

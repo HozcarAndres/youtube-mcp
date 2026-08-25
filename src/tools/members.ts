@@ -30,7 +30,7 @@ export function registerMemberTools(
       pageToken: z.string().optional().describe("Pagination token"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_members_list", (api) =>
         api.members.list({
           part: [args.part],
           mode: args.mode,
@@ -60,7 +60,7 @@ export function registerMemberTools(
         .describe("Comma-separated parts: snippet, id"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_memberships_levels_list", (api) =>
         api.membershipsLevels.list({
           part: [args.part],
         }),

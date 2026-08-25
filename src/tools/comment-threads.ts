@@ -46,7 +46,7 @@ export function registerCommentThreadTools(
         .describe("Search within comments"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_comment_threads_list", (api) =>
         api.commentThreads.list({
           part: [args.part],
           videoId: args.videoId,
@@ -79,7 +79,7 @@ export function registerCommentThreadTools(
       text: z.string().describe("Comment text"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_comment_threads_insert", (api) =>
         api.commentThreads.insert({
           part: ["snippet"],
           requestBody: {

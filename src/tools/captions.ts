@@ -22,7 +22,7 @@ export function registerCaptionTools(
       videoId: z.string().describe("Video ID to list captions for"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_captions_list", (api) =>
         api.captions.list({
           part: [args.part],
           videoId: args.videoId,
@@ -60,7 +60,7 @@ export function registerCaptionTools(
         "caption",
       );
 
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_captions_insert", (api) =>
         api.captions.insert({
           part: ["snippet"],
           requestBody: {
@@ -114,7 +114,7 @@ export function registerCaptionTools(
           }
         : undefined;
 
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_captions_update", (api) =>
         api.captions.update({
           part: ["snippet"],
           requestBody: {
@@ -149,7 +149,7 @@ export function registerCaptionTools(
         .describe("Caption format (srt or vtt)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_captions_download", (api) =>
         api.captions.download({
           id: args.id,
           tfmt: args.tfmt,
@@ -176,7 +176,7 @@ export function registerCaptionTools(
       id: z.string().describe("Caption track ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_captions_delete", (api) =>
         api.captions.delete({
           id: args.id,
         }),

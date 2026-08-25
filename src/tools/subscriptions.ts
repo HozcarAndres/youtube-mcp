@@ -42,7 +42,7 @@ export function registerSubscriptionTools(
         .describe("Sort order"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_subscriptions_list", (api) =>
         api.subscriptions.list({
           part: [args.part],
           mine: args.mine,
@@ -72,7 +72,7 @@ export function registerSubscriptionTools(
       channelId: z.string().describe("Channel ID to subscribe to"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_subscriptions_insert", (api) =>
         api.subscriptions.insert({
           part: ["snippet"],
           requestBody: {
@@ -104,7 +104,7 @@ export function registerSubscriptionTools(
       id: z.string().describe("Subscription ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_subscriptions_delete", (api) =>
         api.subscriptions.delete({
           id: args.id,
         }),

@@ -1,6 +1,7 @@
 import { google, youtube_v3 } from "googleapis";
 import { GaxiosError } from "gaxios";
 import { YouTubeAuth } from "../auth/oauth.js";
+import { getToolMetadata, ToolName } from "../tools/metadata.js";
 
 /**
  * Quota costs per YouTube API operation type.
@@ -106,12 +107,12 @@ export function mapApiError(error: unknown): YouTubeApiError {
 }
 
 /**
- * Check if an error is retryable (5xx server error).
+ * Check if an error is retryable (rate limit or transient server error).
  */
 function isRetryable(error: unknown): boolean {
   if (error instanceof GaxiosError) {
     const status = error.response?.status ?? 0;
-    return status >= 500;
+    return status === 429 || status >= 500;
   }
   return false;
 }
@@ -123,14 +124,60 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export interface RetryOptions {
+  maxRetries?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+  random?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+function getRetryAfterValue(error: GaxiosError): string | undefined {
+  const headers = error.response?.headers as
+    | { get?: (name: string) => string | null; [key: string]: unknown }
+    | undefined;
+  if (!headers) return undefined;
+
+  const value =
+    typeof headers.get === "function"
+      ? headers.get("retry-after")
+      : headers["retry-after"] ?? headers["Retry-After"];
+  return typeof value === "string" ? value : undefined;
+}
+
+/** Parse Retry-After as delta seconds or an HTTP date. */
+export function getRetryAfterMs(
+  error: unknown,
+  now: () => number = Date.now,
+): number | undefined {
+  if (!(error instanceof GaxiosError)) return undefined;
+  const value = getRetryAfterValue(error)?.trim();
+  if (!value) return undefined;
+
+  if (/^\d+(?:\.\d+)?$/.test(value)) {
+    return Math.max(0, Math.ceil(Number(value) * 1000));
+  }
+
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - now());
+}
+
 /**
- * Execute a function with retry and exponential backoff.
- * Retries on 5xx errors, max 3 retries, backoff: 1s, 2s, 4s.
+ * Execute a read with bounded retry, Retry-After support, and full jitter.
  */
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  maxRetries: number = 3,
+  options: RetryOptions = {},
 ): Promise<T> {
+  const {
+    maxRetries = 3,
+    baseDelayMs = 1000,
+    maxDelayMs = 30_000,
+    random = Math.random,
+    sleep: wait = sleep,
+    now = Date.now,
+  } = options;
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -140,8 +187,13 @@ export async function withRetry<T>(
       if (!isRetryable(error) || attempt === maxRetries) {
         throw mapApiError(error);
       }
-      const backoffMs = Math.pow(2, attempt) * 1000; // 1s, 2s, 4s
-      await sleep(backoffMs);
+      const retryAfterMs = getRetryAfterMs(error, now);
+      if (retryAfterMs !== undefined && retryAfterMs > maxDelayMs) {
+        throw mapApiError(error);
+      }
+      const backoffCapMs = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
+      const backoffMs = retryAfterMs ?? Math.floor(random() * backoffCapMs);
+      await wait(backoffMs);
     }
   }
   throw mapApiError(lastError);
@@ -192,12 +244,16 @@ export class YouTubeClient {
   }
 
   /**
-   * Execute a YouTube API call with retry and error mapping.
+   * Execute a YouTube API call under the tool's declared retry policy.
    */
-  async execute<T>(fn: (api: youtube_v3.Youtube) => Promise<T>): Promise<T> {
+  async execute<T>(
+    toolName: ToolName,
+    fn: (api: youtube_v3.Youtube) => Promise<T>,
+  ): Promise<T> {
+    const metadata = getToolMetadata(toolName);
     return withRetry(async () => {
       const api = await this.getApi();
       return fn(api);
-    });
+    }, { maxRetries: metadata.retry === "safe" ? 3 : 0 });
   }
 }

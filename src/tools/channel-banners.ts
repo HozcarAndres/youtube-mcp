@@ -24,7 +24,7 @@ export function registerChannelBannerTools(
         "image",
       );
 
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channel_banners_insert", (api) =>
         api.channelBanners.insert({
           media: {
             mimeType: "image/png",

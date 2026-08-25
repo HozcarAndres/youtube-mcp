@@ -22,7 +22,7 @@ export function registerChannelSectionTools(
       id: z.string().optional().describe("Comma-separated section IDs"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channel_sections_list", (api) =>
         api.channelSections.list({
           part: [args.part],
           channelId: args.channelId,
@@ -75,7 +75,7 @@ export function registerChannelSectionTools(
         .describe("Comma-separated channel IDs (for multipleChannels type)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channel_sections_insert", (api) =>
         api.channelSections.insert({
           part: ["snippet", "contentDetails"],
           requestBody: {
@@ -116,7 +116,7 @@ export function registerChannelSectionTools(
       position: z.number().optional().describe("New position (0-based)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channel_sections_update", (api) =>
         api.channelSections.update({
           part: ["snippet"],
           requestBody: {
@@ -147,7 +147,7 @@ export function registerChannelSectionTools(
       id: z.string().describe("Channel section ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_channel_sections_delete", (api) =>
         api.channelSections.delete({
           id: args.id,
         }),

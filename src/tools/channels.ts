@@ -36,7 +36,7 @@ export function registerChannelTools(
         .describe("Max results (1-50)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channels_list", (api) =>
         api.channels.list({
           part: [args.part],
           id: args.id ? args.id.split(",") : undefined,
@@ -77,7 +77,7 @@ export function registerChannelTools(
         .describe("Country (ISO 3166-1 alpha-2 code)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_channels_update", (api) =>
         api.channels.update({
           part: ["brandingSettings", "localizations"],
           requestBody: {

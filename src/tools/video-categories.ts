@@ -31,7 +31,7 @@ export function registerVideoCategoryTools(
         .describe("Host language for localized names (BCP-47)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_video_categories_list", (api) =>
         api.videoCategories.list({
           part: [args.part],
           regionCode: args.regionCode,

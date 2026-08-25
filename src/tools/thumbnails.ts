@@ -25,7 +25,7 @@ export function registerThumbnailTools(
         "image",
       );
 
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_thumbnails_set", (api) =>
         api.thumbnails.set({
           videoId: args.videoId,
           media: {

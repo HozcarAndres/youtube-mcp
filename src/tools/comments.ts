@@ -27,7 +27,7 @@ export function registerCommentTools(
       pageToken: z.string().optional().describe("Pagination token"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_comments_list", (api) =>
         api.comments.list({
           part: [args.part],
           parentId: args.parentId,
@@ -55,7 +55,7 @@ export function registerCommentTools(
       text: z.string().describe("Reply text"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_comments_insert", (api) =>
         api.comments.insert({
           part: ["snippet"],
           requestBody: {
@@ -86,7 +86,7 @@ export function registerCommentTools(
       text: z.string().describe("New comment text"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_comments_update", (api) =>
         api.comments.update({
           part: ["snippet"],
           requestBody: {
@@ -116,7 +116,7 @@ export function registerCommentTools(
       id: z.string().describe("Comment ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_comments_delete", (api) =>
         api.comments.delete({
           id: args.id,
         }),
@@ -147,7 +147,7 @@ export function registerCommentTools(
         .describe("Also ban the comment author (only with rejected status)"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_comments_moderate", (api) =>
         api.comments.setModerationStatus({
           id: args.id.split(","),
           moderationStatus: args.moderationStatus,

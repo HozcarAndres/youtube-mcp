@@ -1,12 +1,24 @@
 import { jest } from "@jest/globals";
-import { mapApiError, YouTubeApiError, QUOTA_COSTS, withRetry } from "../../src/client/youtube.js";
+import {
+  mapApiError,
+  YouTubeApiError,
+  YouTubeClient,
+  QUOTA_COSTS,
+  withRetry,
+} from "../../src/client/youtube.js";
 import { GaxiosError } from "gaxios";
+import { TOOL_METADATA } from "../../src/tools/metadata.js";
 
-function createGaxiosError(status: number, message: string, reason?: string): GaxiosError {
+function createGaxiosError(
+  status: number,
+  message: string,
+  reason?: string,
+  headers: Record<string, string> = {},
+): GaxiosError {
   const response = {
     status,
     statusText: "",
-    headers: {},
+    headers,
     config: { url: "" },
     data: {
       error: {
@@ -96,9 +108,15 @@ describe("QUOTA_COSTS", () => {
 });
 
 describe("withRetry", () => {
+  const noWait = jest.fn<(ms: number) => Promise<void>>().mockResolvedValue();
+
+  beforeEach(() => {
+    noWait.mockClear();
+  });
+
   it("returns result on first success", async () => {
     const fn = jest.fn<() => Promise<string>>().mockResolvedValue("success");
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn, { maxRetries: 3, sleep: noWait });
     expect(result).toBe("success");
     expect(fn).toHaveBeenCalledTimes(1);
   });
@@ -106,7 +124,9 @@ describe("withRetry", () => {
   it("throws non-retryable errors immediately", async () => {
     const error = createGaxiosError(400, "bad request");
     const fn = jest.fn<() => Promise<string>>().mockRejectedValue(error);
-    await expect(withRetry(fn, 3)).rejects.toThrow(YouTubeApiError);
+    await expect(
+      withRetry(fn, { maxRetries: 3, sleep: noWait }),
+    ).rejects.toThrow(YouTubeApiError);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
@@ -115,15 +135,71 @@ describe("withRetry", () => {
     const fn = jest.fn<() => Promise<string>>()
       .mockRejectedValueOnce(error)
       .mockResolvedValueOnce("success");
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn, {
+      maxRetries: 3,
+      random: () => 0.5,
+      sleep: noWait,
+    });
     expect(result).toBe("success");
     expect(fn).toHaveBeenCalledTimes(2);
-  }, 10000);
+    expect(noWait).toHaveBeenCalledWith(500);
+  });
+
+  it("retries 429 responses and honors Retry-After", async () => {
+    const error = createGaxiosError(429, "rate limited", undefined, {
+      "retry-after": "2",
+    });
+    const fn = jest.fn<() => Promise<string>>()
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce("success");
+
+    await expect(withRetry(fn, { sleep: noWait })).resolves.toBe("success");
+    expect(noWait).toHaveBeenCalledWith(2000);
+  });
+
+  it("does not retry before an excessive Retry-After delay", async () => {
+    const error = createGaxiosError(429, "rate limited", undefined, {
+      "retry-after": "120",
+    });
+    const fn = jest.fn<() => Promise<string>>().mockRejectedValue(error);
+
+    await expect(
+      withRetry(fn, { maxDelayMs: 30_000, sleep: noWait }),
+    ).rejects.toThrow(YouTubeApiError);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(noWait).not.toHaveBeenCalled();
+  });
 
   it("gives up after max retries", async () => {
     const error = createGaxiosError(503, "unavailable");
     const fn = jest.fn<() => Promise<string>>().mockRejectedValue(error);
-    await expect(withRetry(fn, 1)).rejects.toThrow(YouTubeApiError);
+    await expect(
+      withRetry(fn, { maxRetries: 1, sleep: noWait }),
+    ).rejects.toThrow(YouTubeApiError);
     expect(fn).toHaveBeenCalledTimes(2); // initial + 1 retry
-  }, 10000);
+  });
+});
+
+describe("tool execution policy", () => {
+  it("declares metadata for every exposed tool and never retries mutations", () => {
+    expect(Object.keys(TOOL_METADATA)).toHaveLength(48);
+    for (const metadata of Object.values(TOOL_METADATA)) {
+      expect(metadata.quota).toBeGreaterThan(0);
+      expect(metadata.scopes.length).toBeGreaterThan(0);
+      expect(metadata.retry).toBe(metadata.effect === "read" ? "safe" : "never");
+    }
+  });
+
+  it("does not replay a mutation after an ambiguous server failure", async () => {
+    const client = new YouTubeClient("access-token");
+    jest.spyOn(client, "getApi").mockResolvedValue({} as never);
+    const operation = jest
+      .fn<(api: never) => Promise<string>>()
+      .mockRejectedValue(createGaxiosError(503, "uncertain outcome"));
+
+    await expect(
+      client.execute("youtube_videos_insert", operation as never),
+    ).rejects.toThrow(YouTubeApiError);
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
 });

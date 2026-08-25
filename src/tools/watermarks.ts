@@ -37,7 +37,7 @@ export function registerWatermarkTools(
         "image",
       );
 
-      await client.execute((api) =>
+      await client.execute("youtube_watermarks_set", (api) =>
         api.watermarks.set({
           channelId: args.channelId,
           requestBody: {
@@ -74,7 +74,7 @@ export function registerWatermarkTools(
       channelId: z.string().describe("Channel ID to remove watermark from"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_watermarks_unset", (api) =>
         api.watermarks.unset({
           channelId: args.channelId,
         }),

@@ -22,7 +22,7 @@ export function registerPlaylistItemsTools(
       pageToken: z.string().optional().describe("Pagination token"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlist_items_list", (api) =>
         api.playlistItems.list({
           part: [args.part],
           playlistId: args.playlistId,
@@ -51,7 +51,7 @@ export function registerPlaylistItemsTools(
       position: z.number().min(0).optional().describe("Position in playlist (0-based)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlist_items_insert", (api) =>
         api.playlistItems.insert({
           part: ["snippet"],
           requestBody: {
@@ -88,7 +88,7 @@ export function registerPlaylistItemsTools(
       position: z.number().min(0).describe("New position (0-based)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlist_items_update", (api) =>
         api.playlistItems.update({
           part: ["snippet"],
           requestBody: {
@@ -123,7 +123,7 @@ export function registerPlaylistItemsTools(
       id: z.string().describe("Playlist item ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_playlist_items_delete", (api) =>
         api.playlistItems.delete({
           id: args.id,
         }),

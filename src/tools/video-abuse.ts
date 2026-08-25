@@ -23,7 +23,7 @@ export function registerVideoAbuseTools(
         .describe("Host language for localized reason text (BCP-47)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_video_abuse_report_reasons_list", (api) =>
         api.videoAbuseReportReasons.list({
           part: [args.part],
           hl: args.hl,
@@ -61,7 +61,7 @@ export function registerVideoAbuseTools(
         .describe("Language of the report (BCP-47)"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_videos_report_abuse", (api) =>
         api.videos.reportAbuse({
           requestBody: {
             videoId: args.videoId,

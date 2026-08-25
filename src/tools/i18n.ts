@@ -23,7 +23,7 @@ export function registerI18nTools(
         .describe("Host language for localized names (BCP-47)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_i18n_languages_list", (api) =>
         api.i18nLanguages.list({
           part: [args.part],
           hl: args.hl,
@@ -55,7 +55,7 @@ export function registerI18nTools(
         .describe("Host language for localized names (BCP-47)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_i18n_regions_list", (api) =>
         api.i18nRegions.list({
           part: [args.part],
           hl: args.hl,

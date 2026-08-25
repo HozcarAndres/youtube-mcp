@@ -36,7 +36,7 @@ export function registerActivityTools(
         .describe("Filter before date (RFC 3339)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_activities_list", (api) =>
         api.activities.list({
           part: [args.part],
           channelId: args.channelId,

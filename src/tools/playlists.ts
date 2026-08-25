@@ -24,7 +24,7 @@ export function registerPlaylistTools(
       pageToken: z.string().optional().describe("Pagination token"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlists_list", (api) =>
         api.playlists.list({
           part: [args.part],
           channelId: args.channelId,
@@ -59,7 +59,7 @@ export function registerPlaylistTools(
       defaultLanguage: z.string().optional().describe("Default language (BCP-47)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlists_insert", (api) =>
         api.playlists.insert({
           part: ["snippet", "status"],
           requestBody: {
@@ -99,7 +99,7 @@ export function registerPlaylistTools(
         .describe("New privacy status"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_playlists_update", (api) =>
         api.playlists.update({
           part: ["snippet", "status"],
           requestBody: {
@@ -137,7 +137,7 @@ export function registerPlaylistTools(
       id: z.string().describe("Playlist ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_playlists_delete", (api) =>
         api.playlists.delete({
           id: args.id,
         }),

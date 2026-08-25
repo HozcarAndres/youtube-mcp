@@ -43,7 +43,7 @@ export function registerSearchTools(
       pageToken: z.string().optional().describe("Pagination token"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_search", (api) =>
         api.search.list({
           part: ["snippet"],
           q: args.q,

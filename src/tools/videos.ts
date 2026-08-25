@@ -47,7 +47,7 @@ export function registerVideoTools(
         .describe("Video category ID (with chart)"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_videos_list", (api) =>
         api.videos.list({
           part: [args.part],
           id: args.id ? args.id.split(",") : undefined,
@@ -98,7 +98,7 @@ export function registerVideoTools(
         "video",
       );
 
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_videos_insert", (api) =>
         api.videos.insert({
           part: ["snippet", "status"],
           requestBody: {
@@ -147,7 +147,7 @@ export function registerVideoTools(
         .describe("New privacy status"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_videos_update", (api) =>
         api.videos.update({
           part: ["snippet", "status"],
           requestBody: {
@@ -191,7 +191,7 @@ export function registerVideoTools(
       id: z.string().describe("Video ID to delete"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_videos_delete", (api) =>
         api.videos.delete({
           id: args.id,
         }),
@@ -218,7 +218,7 @@ export function registerVideoTools(
         .describe("Rating to apply (none removes existing rating)"),
     },
     async (args) => {
-      await client.execute((api) =>
+      await client.execute("youtube_videos_rate", (api) =>
         api.videos.rate({
           id: args.id,
           rating: args.rating,
@@ -245,7 +245,7 @@ export function registerVideoTools(
         .describe("Comma-separated video IDs to check ratings for"),
     },
     async (args) => {
-      const result = await client.execute((api) =>
+      const result = await client.execute("youtube_videos_get_rating", (api) =>
         api.videos.getRating({
           id: args.id.split(","),
         }),

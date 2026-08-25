@@ -94,7 +94,16 @@ node dist/index.js --transport http --port 3000
 | Option | CLI | Env Var | Default |
 |--------|-----|---------|---------|
 | Port | `--port 3000` | `HTTP_PORT` | 3000 |
-| Host | `--host 0.0.0.0` | `HTTP_HOST` | 0.0.0.0 |
+| Host | `--host 127.0.0.1` | `HTTP_HOST` | 127.0.0.1 |
+| Request timeout | `--http-request-timeout-ms 30000` | `HTTP_REQUEST_TIMEOUT_MS` | 30000 |
+| Maximum body | `--http-max-body-bytes 1048576` | `HTTP_MAX_BODY_BYTES` | 1048576 |
+| Maximum connections | `--http-max-connections 100` | `HTTP_MAX_CONNECTIONS` | 100 |
+
+HTTP binds to loopback by default. Binding to any other host requires a Bearer
+token of at least 32 characters in `MCP_HTTP_BEARER_TOKEN`. This credential
+protects the MCP endpoint and must be different from the Google OAuth token.
+Clients send it as `Authorization: Bearer <token>`. The `/health` endpoint
+returns only service status and does not require authentication.
 
 ## Tools Reference
 

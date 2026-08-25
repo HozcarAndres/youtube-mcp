@@ -7,7 +7,6 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { AddressInfo } from "node:net";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { isLoopbackHost } from "../config.js";
 
 export interface HttpTransportOptions {
   port: number;
@@ -92,13 +91,12 @@ export async function startHttpTransport(
   server: McpServer,
   options: HttpTransportOptions,
 ): Promise<HttpTransportHandle> {
-  if (options.authToken && options.authToken.length < 32) {
+  const authToken = options.authToken;
+  if (authToken && authToken.length < 32) {
     throw new Error("HTTP Bearer tokens must contain at least 32 characters");
   }
-  if (!isLoopbackHost(options.host) && !options.authToken) {
-    throw new Error(
-      "An HTTP Bearer token is required when binding to a non-loopback host",
-    );
+  if (!authToken) {
+    throw new Error("An HTTP Bearer token is required for HTTP transport");
   }
 
   const requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
@@ -125,7 +123,7 @@ export async function startHttpTransport(
           return;
         }
 
-        if (options.authToken && !hasValidBearer(req, options.authToken)) {
+        if (!hasValidBearer(req, authToken)) {
           sendJson(
             res,
             401,

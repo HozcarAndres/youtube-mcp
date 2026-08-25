@@ -65,7 +65,10 @@ describe("HTTP transport security contract", () => {
     handle = undefined;
   });
 
-  it("refuses a non-loopback bind without a Bearer token", async () => {
+  it("refuses every HTTP bind without a Bearer token", async () => {
+    await expect(
+      startHttpTransport(fakeServer(), { host: "127.0.0.1", port: 0 }),
+    ).rejects.toThrow("Bearer token");
     await expect(
       startHttpTransport(fakeServer(), { host: "0.0.0.0", port: 0 }),
     ).rejects.toThrow("Bearer token");

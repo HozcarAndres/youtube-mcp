@@ -46,6 +46,9 @@ const DEFAULT_MAX_BYTES: Record<UploadKind, number> = {
   image: 10 * 1024 * 1024,
 };
 
+const NO_FOLLOW =
+  (constants as typeof constants & { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
+
 export class UploadFileError extends Error {
   constructor(message: string) {
     super(message);
@@ -119,17 +122,7 @@ export async function openUploadFile(
 
   let handle: Awaited<ReturnType<typeof open>> | undefined;
   try {
-    const fileInfo = await stat(canonicalCandidate);
-    if (!fileInfo.isFile()) {
-      throw new UploadFileError("Upload filePath must reference a regular file.");
-    }
-    if (fileInfo.size > maxBytes) {
-      throw new UploadFileError("Upload file exceeds the configured size limit.");
-    }
-
-    // Open the canonical path and re-check the descriptor so the stream is
-    // created from the file that was validated, reducing replacement races.
-    handle = await open(canonicalCandidate, constants.O_RDONLY);
+    handle = await open(canonicalCandidate, constants.O_RDONLY | NO_FOLLOW);
     const openedInfo = await handle.stat();
     if (!openedInfo.isFile()) {
       throw new UploadFileError("Upload filePath must reference a regular file.");
@@ -137,11 +130,36 @@ export async function openUploadFile(
     if (openedInfo.size > maxBytes) {
       throw new UploadFileError("Upload file exceeds the configured size limit.");
     }
+    if (openedInfo.size === 0) {
+      throw new UploadFileError("Upload file must not be empty.");
+    }
+    if (openedInfo.nlink > 1) {
+      throw new UploadFileError("Upload filePath must not be a hard link.");
+    }
+
+    // Bind validation to the object that was actually opened. A replacement of
+    // the file or any ancestor after the first realpath either escapes the root,
+    // changes the canonical name, or produces a different device/inode pair.
+    const postOpenCandidate = await realpath(requestedPath);
+    if (
+      postOpenCandidate !== canonicalCandidate ||
+      !isPathInside(canonicalRoot, postOpenCandidate)
+    ) {
+      throw new UploadFileError("Upload filePath changed during validation.");
+    }
+    const postOpenInfo = await stat(postOpenCandidate);
+    if (
+      postOpenInfo.dev !== openedInfo.dev ||
+      postOpenInfo.ino !== openedInfo.ino ||
+      postOpenInfo.size !== openedInfo.size
+    ) {
+      throw new UploadFileError("Upload filePath changed during validation.");
+    }
 
     return {
-      filePath: canonicalCandidate,
+      filePath: postOpenCandidate,
       size: openedInfo.size,
-      stream: handle.createReadStream(),
+      stream: handle.createReadStream({ end: openedInfo.size - 1 }),
     };
   } catch (error) {
     if (handle) {

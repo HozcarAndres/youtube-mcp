@@ -19,8 +19,8 @@ MCP server wrapping the YouTube Data API v3 for AI agents. Provides 48 tools cov
 The factory upload tools (`youtube_videos_insert`, caption uploads, banners,
 thumbnails, and watermarks) require an explicit local upload policy. Without
 `uploadPolicy.root`, they fail closed and do not read arbitrary host paths.
-The policy also validates canonical path containment, regular files, file
-extensions, and size limits before opening the stream.
+The policy also validates canonical path containment, single-link regular files,
+file extensions, size limits, and post-open file identity before streaming.
 
 ```ts
 import { createServer } from "@prmichaelsen/youtube-mcp/factory";
@@ -118,9 +118,9 @@ node dist/index.js --transport http --port 3000
 | Maximum body | `--http-max-body-bytes 1048576` | `HTTP_MAX_BODY_BYTES` | 1048576 |
 | Maximum connections | `--http-max-connections 100` | `HTTP_MAX_CONNECTIONS` | 100 |
 
-HTTP binds to loopback by default. Binding to any other host requires a Bearer
-token of at least 32 characters in `MCP_HTTP_BEARER_TOKEN`. This credential
-protects the MCP endpoint and must be different from the Google OAuth token.
+HTTP binds to loopback by default and always requires a Bearer token of at least
+32 characters in `MCP_HTTP_BEARER_TOKEN`. This credential protects the MCP
+endpoint and must be different from the Google OAuth token.
 Clients send it as `Authorization: Bearer <token>`. The `/health` endpoint
 returns only service status and does not require authentication.
 

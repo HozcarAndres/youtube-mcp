@@ -28,7 +28,11 @@ describe("runtime configuration", () => {
   it("lets CLI values override environment values", () => {
     const config = parseRuntimeConfig(
       ["--transport", "http", "--port", "4000", "--host", "localhost"],
-      { TRANSPORT: "stdio", HTTP_PORT: "3000" },
+      {
+        TRANSPORT: "stdio",
+        HTTP_PORT: "3000",
+        MCP_HTTP_BEARER_TOKEN: TOKEN,
+      },
     );
     expect(config).toMatchObject({ transport: "http", port: 4000, host: "localhost" });
   });
@@ -42,7 +46,14 @@ describe("runtime configuration", () => {
     );
   });
 
-  it("requires a sufficiently strong token for a remote bind", () => {
+  it("requires a sufficiently strong token for every HTTP bind", () => {
+    expect(() =>
+      parseRuntimeConfig([], {
+        TRANSPORT: "http",
+        HTTP_HOST: "127.0.0.1",
+      }),
+    ).toThrow("MCP_HTTP_BEARER_TOKEN");
+
     expect(() =>
       parseRuntimeConfig([], {
         TRANSPORT: "http",

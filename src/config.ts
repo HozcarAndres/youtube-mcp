@@ -1,12 +1,6 @@
 import { z } from "zod";
 import path from "node:path";
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
-
-export function isLoopbackHost(host: string): boolean {
-  return LOOPBACK_HOSTS.has(host.trim().toLowerCase());
-}
-
 const runtimeConfigSchema = z
   .object({
     transport: z.enum(["stdio", "http"]),
@@ -28,14 +22,13 @@ const runtimeConfigSchema = z
   .superRefine((config, context) => {
     if (
       config.transport === "http" &&
-      !isLoopbackHost(config.host) &&
       !config.httpAuthToken
     ) {
       context.addIssue({
         code: "custom",
         path: ["httpAuthToken"],
         message:
-          "MCP_HTTP_BEARER_TOKEN is required when HTTP_HOST is not a loopback host",
+          "MCP_HTTP_BEARER_TOKEN is required whenever HTTP transport is enabled",
       });
     }
   });

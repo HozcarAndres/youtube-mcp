@@ -13,9 +13,10 @@
 By default, credentials are stored under the current user's private config
 directory. `TOKEN_STORAGE_PATH` may override the directory, but it must remain
 private to the service identity. The store rejects symlink token files and, on
-POSIX systems, files readable by group or others. Writes use a same-directory
-temporary file and atomic rename. Refresh responses are merged with existing
-credentials so a partial response cannot erase the refresh token.
+POSIX systems, directories or files accessible by group or others. Reads are
+descriptor-bound where the platform supports no-follow semantics. Writes use a
+same-directory temporary file and atomic rename. Refresh responses are merged
+with existing credentials so a partial response cannot erase the refresh token.
 
 `node dist/index.js auth clear` removes the local file. It does not revoke the
 grant at Google; use the Google Account security controls when revocation is
@@ -25,8 +26,9 @@ required.
 
 - Run one OS identity and one token directory per YouTube account or tenant.
 - Never share `TOKEN_STORAGE_PATH` between production and tests.
-- Prefer stdio for local MCP clients. If HTTP is enabled, bind to loopback unless
-  the deployment has explicit authentication and network controls.
+- Prefer stdio for local MCP clients. HTTP always requires an independent MCP
+  Bearer token; also bind to loopback unless the deployment has explicit network
+  controls.
 - Do not print access tokens, refresh tokens, authorization codes, request
   authorization headers, or the contents of `tokens.json`.
 - Back up OAuth client configuration separately. Avoid backing up live token

@@ -135,6 +135,19 @@ describe("OAuth token storage", () => {
     await expect(store.load()).rejects.toThrow("not valid JSON");
   });
 
+  it("rejects a token directory writable by other principals", async () => {
+    if (process.platform === "win32") return;
+    const tokenPath = path.join(tmpDir, "tokens.json");
+    await fs.writeFile(tokenPath, JSON.stringify({ access_token: "test" }), {
+      mode: 0o600,
+    });
+    await fs.chmod(tmpDir, 0o777);
+
+    await expect(new FileTokenStore(tmpDir).load()).rejects.toThrow(
+      "directory permissions are too broad",
+    );
+  });
+
   it("preserves the refresh token when Google emits a partial update", async () => {
     const store = new MemoryTokenStore({ refresh_token: "keep-me" });
     const managedAuth = new YouTubeAuth({

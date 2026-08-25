@@ -1,5 +1,13 @@
 import { jest } from "@jest/globals";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  link,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -86,6 +94,17 @@ describe("openUploadFile", () => {
     );
   });
 
+  it("rejects hard-linked files that alias another pathname", async () => {
+    const original = path.join(root, "original.mp4");
+    const linked = path.join(root, "linked.mp4");
+    await writeFile(original, "video bytes");
+    await link(original, linked);
+
+    await expect(openUploadFile(linked, policy, "video")).rejects.toThrow(
+      "hard link",
+    );
+  });
+
   it("rejects directories and unsupported extensions", async () => {
     await mkdir(path.join(root, "folder.mp4"));
     await writeFile(path.join(root, "notes.txt"), "not a video");
@@ -96,6 +115,15 @@ describe("openUploadFile", () => {
     await expect(
       openUploadFile(path.join(root, "notes.txt"), policy, "video"),
     ).rejects.toThrow("type is not allowed");
+  });
+
+  it("rejects empty uploads", async () => {
+    const filePath = path.join(root, "empty.mp4");
+    await writeFile(filePath, "");
+
+    await expect(openUploadFile(filePath, policy, "video")).rejects.toThrow(
+      "must not be empty",
+    );
   });
 
   it("rejects files over the configured kind-specific limit", async () => {

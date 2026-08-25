@@ -19,24 +19,37 @@ import { registerMemberTools } from "./tools/members.js";
 import { registerI18nTools } from "./tools/i18n.js";
 import { registerVideoCategoryTools } from "./tools/video-categories.js";
 import { registerVideoAbuseTools } from "./tools/video-abuse.js";
+import type { UploadPolicy } from "./security/upload-file.js";
+
+export interface ServerOptions {
+  /**
+   * Local-file policy for tools that upload media. When omitted, upload
+   * handlers fail closed instead of reading arbitrary paths from the host.
+   */
+  uploadPolicy?: UploadPolicy;
+}
 
 /**
  * Register all YouTube tools on an MCP server with the given client.
  */
-function registerAllTools(server: McpServer, client: YouTubeClient): void {
+function registerAllTools(
+  server: McpServer,
+  client: YouTubeClient,
+  uploadPolicy?: UploadPolicy,
+): void {
   registerPlaylistTools(server, client);
   registerPlaylistItemsTools(server, client);
   registerSearchTools(server, client);
-  registerVideoTools(server, client);
+  registerVideoTools(server, client, uploadPolicy);
   registerChannelTools(server, client);
   registerSubscriptionTools(server, client);
   registerCommentThreadTools(server, client);
   registerCommentTools(server, client);
-  registerCaptionTools(server, client);
+  registerCaptionTools(server, client, uploadPolicy);
   registerChannelSectionTools(server, client);
-  registerChannelBannerTools(server, client);
-  registerThumbnailTools(server, client);
-  registerWatermarkTools(server, client);
+  registerChannelBannerTools(server, client, uploadPolicy);
+  registerThumbnailTools(server, client, uploadPolicy);
+  registerWatermarkTools(server, client, uploadPolicy);
   registerActivityTools(server, client);
   registerMemberTools(server, client);
   registerI18nTools(server, client);
@@ -47,7 +60,10 @@ function registerAllTools(server: McpServer, client: YouTubeClient): void {
 /**
  * Create and configure the MCP server with all YouTube tools.
  */
-export function createServer(auth?: YouTubeAuth): McpServer {
+export function createServer(
+  auth?: YouTubeAuth,
+  options: ServerOptions = {},
+): McpServer {
   const server = new McpServer({
     name: "youtube-mcp",
     version: "1.0.0",
@@ -55,7 +71,7 @@ export function createServer(auth?: YouTubeAuth): McpServer {
 
   if (auth) {
     const client = new YouTubeClient(auth);
-    registerAllTools(server, client);
+    registerAllTools(server, client, options.uploadPolicy);
   }
 
   return server;
@@ -66,14 +82,17 @@ export function createServer(auth?: YouTubeAuth): McpServer {
  * Used by multi-tenant wrappers (e.g. youtube-mcp-server) where
  * the platform provides per-user tokens.
  */
-export function createServerWithToken(accessToken: string): McpServer {
+export function createServerWithToken(
+  accessToken: string,
+  options: ServerOptions = {},
+): McpServer {
   const server = new McpServer({
     name: "youtube-mcp",
     version: "1.0.0",
   });
 
   const client = new YouTubeClient(accessToken);
-  registerAllTools(server, client);
+  registerAllTools(server, client, options.uploadPolicy);
 
   return server;
 }

@@ -1,7 +1,10 @@
 import { google } from "googleapis";
 import { OAuth2Client, Credentials } from "google-auth-library";
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
+import {
+  FileTokenStore,
+  getDefaultTokenStoragePath,
+  TokenStore,
+} from "./token-store.js";
 
 /**
  * YouTube API OAuth scopes mapped by operation category.
@@ -20,7 +23,8 @@ export interface OAuthConfig {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  tokenStoragePath: string;
+  tokenStoragePath?: string;
+  tokenStore?: TokenStore;
 }
 
 /**
@@ -30,7 +34,9 @@ export interface OAuthConfig {
  */
 export class YouTubeAuth {
   private oauth2Client: OAuth2Client;
-  private tokenPath: string;
+  private tokenStore: TokenStore;
+  private saveQueue: Promise<void> = Promise.resolve();
+  private tokenPersistenceError?: Error;
 
   constructor(private config: OAuthConfig) {
     this.oauth2Client = new google.auth.OAuth2(
@@ -38,12 +44,15 @@ export class YouTubeAuth {
       config.clientSecret,
       config.redirectUri,
     );
-    this.tokenPath = path.resolve(config.tokenStoragePath, "tokens.json");
+    this.tokenStore =
+      config.tokenStore ??
+      new FileTokenStore(config.tokenStoragePath ?? getDefaultTokenStoragePath());
 
     // Set up automatic token refresh
     this.oauth2Client.on("tokens", (tokens) => {
-      this.saveTokens(tokens).catch(() => {
-        // Silently handle save errors — never log token data
+      this.saveTokens(tokens).catch((error: unknown) => {
+        this.tokenPersistenceError =
+          error instanceof Error ? error : new Error(String(error));
       });
     });
   }
@@ -53,6 +62,11 @@ export class YouTubeAuth {
    * Loads stored tokens if available and refreshes if expired.
    */
   async getClient(): Promise<OAuth2Client> {
+    if (this.tokenPersistenceError) {
+      throw new Error("The last OAuth token update could not be persisted.", {
+        cause: this.tokenPersistenceError,
+      });
+    }
     const tokens = await this.loadTokens();
     if (!tokens) {
       throw new Error(
@@ -120,35 +134,32 @@ export class YouTubeAuth {
    * Save tokens to disk. Never logs token values.
    */
   private async saveTokens(tokens: Credentials): Promise<void> {
-    const dir = path.dirname(this.tokenPath);
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(this.tokenPath, JSON.stringify(tokens), {
-      mode: 0o600, // Owner read/write only
+    const save = this.saveQueue.then(async () => {
+      const existing = await this.tokenStore.load();
+      await this.tokenStore.save({ ...existing, ...tokens });
+      this.tokenPersistenceError = undefined;
     });
+    this.saveQueue = save.catch(() => undefined);
+    return save;
   }
 
   /**
    * Load tokens from disk. Returns null if no stored tokens.
    */
   private async loadTokens(): Promise<Credentials | null> {
-    try {
-      const data = await fs.readFile(this.tokenPath, "utf-8");
-      return JSON.parse(data) as Credentials;
-    } catch {
-      return null;
-    }
+    return this.tokenStore.load();
   }
 
   /**
    * Check if stored credentials exist.
    */
   async hasStoredCredentials(): Promise<boolean> {
-    try {
-      await fs.access(this.tokenPath);
-      return true;
-    } catch {
-      return false;
-    }
+    return this.tokenStore.exists();
+  }
+
+  /** Remove locally stored OAuth credentials. */
+  async clearStoredCredentials(): Promise<void> {
+    await this.tokenStore.clear();
   }
 }
 
@@ -160,7 +171,8 @@ export function createAuthFromEnv(): YouTubeAuth {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri =
     process.env.GOOGLE_REDIRECT_URI || "http://localhost:3000/callback";
-  const tokenStoragePath = process.env.TOKEN_STORAGE_PATH || "./.tokens";
+  const tokenStoragePath =
+    process.env.TOKEN_STORAGE_PATH || getDefaultTokenStoragePath();
 
   if (!clientId || !clientSecret) {
     throw new Error(

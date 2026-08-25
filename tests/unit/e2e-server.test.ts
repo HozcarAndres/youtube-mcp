@@ -1,4 +1,5 @@
 import { createServer } from "../../src/server.js";
+import { YouTubeAuth } from "../../src/auth/oauth.js";
 
 describe("MCP Server E2E", () => {
   it("creates server without auth (no tools registered)", () => {
@@ -13,10 +14,15 @@ describe("MCP Server E2E", () => {
     expect(server).toBeDefined();
   });
 
-  it("registers 8 tools when auth is provided", () => {
-    // We can't easily mock auth here, but we verify the import chain works
-    // The actual tool registration is tested in playlists.test.ts and playlist-items.test.ts
-    const server = createServer();
-    expect(server).toBeDefined();
+  it("registers all 48 tools when auth is provided", () => {
+    const auth = new YouTubeAuth({
+      clientId: "test-client-id",
+      clientSecret: "test-client-secret",
+      redirectUri: "http://localhost:3000/callback",
+      tokenStoragePath: ".tokens-test-not-written",
+    });
+    const server = createServer(auth);
+    const registeredTools = (server as any)._registeredTools;
+    expect(Object.keys(registeredTools)).toHaveLength(48);
   });
 });

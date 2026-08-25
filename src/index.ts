@@ -2,10 +2,21 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { createServer } from "./server.js";
 import { startHttpTransport } from "./transport/http.js";
 import { parseRuntimeConfig } from "./config.js";
+import { createAuthFromEnv } from "./auth/oauth.js";
+import { runAuthCommand } from "./auth/cli.js";
 
 async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === "auth") {
+    process.exitCode = await runAuthCommand(
+      createAuthFromEnv(),
+      args.slice(1),
+    );
+    return;
+  }
+
   const config = parseRuntimeConfig();
-  const server = createServer();
+  const server = createServer(createAuthFromEnv());
 
   if (config.transport === "http") {
     const handle = await startHttpTransport(server, {

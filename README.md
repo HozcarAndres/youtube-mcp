@@ -59,6 +59,21 @@ GOOGLE_CLIENT_SECRET=your-client-secret
 GOOGLE_REDIRECT_URI=http://localhost:3000/callback
 ```
 
+Build the project, generate the consent URL, then exchange the returned code.
+The exchange command reads the code from protected input; codes passed in the
+command line are rejected so they do not leak through shell history or process
+listings.
+
+```bash
+npm run build
+node dist/index.js auth url
+node dist/index.js auth exchange
+node dist/index.js auth status
+```
+
+Credentials default to the current user's private configuration directory.
+Set `TOKEN_STORAGE_PATH` only when you need a different private directory.
+
 ### 3. Run
 
 ```bash
@@ -278,6 +293,16 @@ npm test           # Run tests (101 passing)
 npm run typecheck  # TypeScript type checking
 ```
 
+The real-provider smoke test is skipped by default, read-only, and costs about
+one quota unit. It requires dedicated test credentials plus an explicit account
+confirmation gate; see [docs/operations.md](docs/operations.md).
+
+## Operations and Security
+
+See [docs/operations.md](docs/operations.md) for credential lifecycle,
+least-privilege deployment, provider-test gates, quota behavior, incident
+response, and troubleshooting.
+
 ## Project Structure
 
 ```
@@ -285,7 +310,7 @@ youtube-mcp/
 ├── src/
 │   ├── index.ts              # Entry point (transport selection)
 │   ├── server.ts             # MCP server factory
-│   ├── auth/oauth.ts         # OAuth 2.0 authentication
+│   ├── auth/                 # OAuth 2.0, token store, and local CLI
 │   ├── client/youtube.ts     # YouTube API client wrapper
 │   ├── tools/                # 18 tool modules
 │   └── transport/http.ts     # Streamable HTTP transport
